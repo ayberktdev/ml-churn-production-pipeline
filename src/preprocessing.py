@@ -25,9 +25,7 @@ def split_data():
     df = load_data()
     X = df.drop(columns=[TARGET_COL])
     y = df[TARGET_COL]
-    return train_test_split(
-        X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=y
-    )
+    return train_test_split(X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=y)
 
 
 def build_preprocessor(numeric_cols, categorical_cols):
