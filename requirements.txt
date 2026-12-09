@@ -10,3 +10,4 @@ fastapi
 uvicorn[standart]
 httpx
 joblib
+evidently

@@ -11,10 +11,12 @@ An end-to-end, production-oriented Machine Learning pipeline for predicting cust
 - `src/preprocessing.py` — Data loading, stratified train/test split, and `ColumnTransformer` preprocessing pipeline
 - `src/train.py` — Unified training pipeline (`baseline_logreg`, `xgboost`, `lightgbm`), MLflow experiment tracking, and Model Registry registration
 - `src/api/schemas.py` — Pydantic request/response contracts with field validation and column aliases
-- `src/api/main.py` — FastAPI inference service (`lifespan` model loading, `/health`, `/predict`)
+- `src/api/main.py` — FastAPI inference service (`lifespan` model loading, `/health`, `/predict`, `/monitoring/drift`)
+- `src/monitoring/drift.py` — Evidently AI data drift detection and HTML/JSON report generation
 - `tests/test_preprocessing.py` — Isolated `pytest` suite using synthetic fixtures (null imputation, shape consistency, unknown category handling)
 - `tests/test_training.py` — Synthetic smoke test for end-to-end training and metric evaluation
 - `tests/test_api.py` — FastAPI `TestClient` suite (`/health`, valid `/predict`, `422` validation, unknown categories)
+- `tests/test_monitoring.py` — Synthetic drift detection and `/monitoring/drift` endpoint tests
 - `Dockerfile` & `.dockerignore` — Non-root `python:3.11-slim` container image for serving
 - `pyproject.toml` — `ruff` lint and formatting configuration
 - `requirements.txt` — Project dependencies
@@ -25,6 +27,18 @@ An end-to-end, production-oriented Machine Learning pipeline for predicting cust
 - **Handling Dirty Numeric Columns:** `Total Charges` contains whitespace strings for new customers and is parsed with `pd.to_numeric(..., errors="coerce")` so `SimpleImputer(strategy="median")` can handle missing values safely.
 - **Resilient Encoding:** `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` ensures unseen categories in production do not crash the pipeline.
 - **CI-Ready Unit Tests:** Tests use synthetic `@pytest.fixture` DataFrames rather than local CSV files, keeping CI fast, deterministic, and independent of git-ignored data.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Raw Data / Telco CSV] --> B[Preprocessing Pipeline<br/>ColumnTransformer]
+    B --> C[Model Training<br/>XGBoost & LightGBM]
+    C --> D[MLflow Tracking<br/>& Model Registry]
+    D --> E[FastAPI + Docker<br/>/health & /predict]
+    E --> F[Inference Logs<br/>JSONL via BackgroundTasks]
+    F --> G[Evidently AI<br/>/monitoring/drift & HTML Report]
+```
 
 ## Model Comparison & Selection
 
@@ -56,7 +70,8 @@ python -m uvicorn src.api.main:app --reload
 ```
 
 - `GET /health` — Verifies the model is loaded in memory (`503` otherwise)
-- `POST /predict` — Validates customer JSON via Pydantic and returns `churn_probability`, `churn_prediction`, `threshold`, and `model_version`
+- `POST /predict` — Validates customer JSON via Pydantic, returns `churn_probability`, `churn_prediction`, `threshold`, and `model_version`, and logs features asynchronously via `BackgroundTasks`
+- `GET /monitoring/drift` — Compares live inference logs against reference data using Evidently AI (`DataDriftPreset`) and generates `reports/drift_report.html`
 - Interactive Swagger docs: `http://127.0.0.1:8000/docs`
 
 Build and run with Docker:
