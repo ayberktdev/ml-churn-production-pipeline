@@ -2,3 +2,7 @@ pandas==2.2.3
 numpy
 scikit-learn
 pytest
+xgboost
+lightgbm
+mlflow
+matplotlib
