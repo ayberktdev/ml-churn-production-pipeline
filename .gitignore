@@ -9,3 +9,4 @@ data/raw/*
 .ruff_cache/
 mlruns/
 mlflow.db
+models/

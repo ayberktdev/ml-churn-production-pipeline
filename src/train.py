@@ -1,3 +1,6 @@
+from pathlib import Path
+
+import joblib
 import matplotlib.pyplot as plt
 import mlflow
 import mlflow.sklearn
@@ -44,6 +47,7 @@ def plot_confusion_matrix(y_true, y_pred, title):
 
 
 def train_and_log():
+    best_pipeline = None
     mlflow.set_experiment("telco-churn-prediction")
     X_train, X_test, y_train, y_test = split_data()
     scale_pos_weight = float((y_train == 0).sum() / (y_train == 1).sum())
@@ -95,6 +99,11 @@ def train_and_log():
             if metrics["pr_auc"] > best_score:
                 best_score = metrics["pr_auc"]
                 best_run_id = mlflow.active_run().info.run_id
+                best_pipeline = pipeline
+
+            if best_pipeline is not None:
+                Path("models").mkdir(exist_ok=True)
+                joblib.dump(best_pipeline, "models/churn_pipeline.joblib")
 
     if best_run_id:
         mlflow.register_model(f"runs:/{best_run_id}/model", "churn-prediction-model")

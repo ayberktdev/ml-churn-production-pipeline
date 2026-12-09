@@ -6,3 +6,7 @@ xgboost
 lightgbm
 mlflow
 matplotlib
+fastapi
+uvicorn[standart]
+httpx
+joblib
